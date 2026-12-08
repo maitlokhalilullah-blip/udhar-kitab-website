@@ -1,0 +1,1922 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Udhar Kitab (ادھار کتاب) — Credit Book Management System</title>
+  <meta name="description" content="Multi-user Udhar Kitab credit book management system for Medical Stores and retail shops powered by Supabase PostgreSQL and Row Level Security." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+Arabic:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --canvas: #F7F5F0;
+      --paper: #FFFFFF;
+      --antique: #F5EFE4;
+      --rule: #DCD4C6;
+      --rule-soft: #E8E2D7;
+      --antique-rule: #9E7B56;
+      --ink: #141210;
+      --ink-soft: #4A443C;
+      --muted: #6F665B;
+      --crimson: #9F121A;
+      --crimson-hover: #820E15;
+      --crimson-bright: #E5383B;
+      --green: #15803D;
+      --amber: #B45309;
+      --danger-bg: #FDF2F2;
+      --danger-border: #F3C6C8;
+      --ok-bg: #F0F8F2;
+      --ok-border: #B7DFC2;
+      --radius: 8px;
+      --radius-sm: 6px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      margin: 0;
+    }
+
+    .urdu { font-family: "Noto Sans Arabic", system-ui, sans-serif; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    a { color: inherit; }
+    button, input, select { font-family: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--crimson);
+      outline-offset: 2px;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--ink);
+      color: #fff;
+      border-bottom: 1px solid #2E2822;
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      height: 56px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand {
+      background: none;
+      border: 0;
+      color: #fff;
+      font-weight: 700;
+      font-size: 17px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0;
+    }
+    .brand .urdu { color: var(--crimson-bright); font-size: 20px; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      overflow-x: auto;
+    }
+    .nav-btn {
+      background: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: #C9C1B6;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 4px 0;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .nav-btn:hover { color: #fff; border-bottom-color: #6E655A; }
+    .nav-btn.active { color: #fff; border-bottom-color: var(--crimson-bright); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, opacity 0.15s;
+      text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--crimson); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--crimson-hover); }
+    .btn-dark { background: var(--ink); color: #fff; }
+    .btn-dark:hover:not(:disabled) { background: #2A2520; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-green:hover:not(:disabled) { background: #116830; }
+    .btn-outline { background: #fff; color: var(--ink); border-color: #CFC7BA; }
+    .btn-outline:hover:not(:disabled) { background: var(--antique); }
+    .btn-ghost { background: #F1ECE3; color: var(--ink-soft); border-color: #D4CBB9; }
+    .btn-ghost:hover:not(:disabled) { background: #E5DEC9; }
+    .btn-sm { height: 32px; padding: 0 12px; font-size: 12px; }
+    .btn-xs { height: 28px; padding: 0 9px; font-size: 11px; }
+
+    /* Container */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+
+    /* Setup Banner */
+    .config-banner {
+      background: var(--antique);
+      border: 3px double var(--antique-rule);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      color: #3B332A;
+    }
+    .config-banner strong { color: var(--ink); }
+    .config-banner code {
+      background: #E8DEC9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .card-pad { padding: 24px; }
+
+    /* Stamped Heritage Banner (honoring original mk.html) */
+    .stamp-banner {
+      background: var(--ink);
+      color: #fff;
+      padding: 16px 24px;
+      border-bottom: 4px double var(--crimson);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .stamp-banner h1 {
+      color: var(--crimson-bright);
+      font-size: 28px;
+      line-height: 1.1;
+    }
+    .stamp-sub { font-size: 13px; color: #D2C9BC; }
+
+    /* Auth split */
+    .auth-grid {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      background: #fff;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .auth-cover {
+      background: var(--ink);
+      color: #F1ECE3;
+      padding: 40px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid #2E2822;
+    }
+    .auth-stamp {
+      border: 3px double var(--crimson);
+      background: #0C0A09;
+      padding: 18px;
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .auth-stamp .urdu {
+      color: var(--crimson-bright);
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .auth-form-col {
+      padding: 40px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .auth-box { width: 100%; max-width: 440px; }
+
+    /* Forms */
+    label.field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 5px;
+    }
+    .input, select.input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      font-size: 13.5px;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid #CFC7BA;
+      border-radius: var(--radius-sm);
+    }
+    .input:focus { border-color: var(--crimson); outline: none; }
+    .input[readonly] { background: #ECE4D6; font-weight: 600; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .mt-1 { margin-top: 6px; }
+    .mt-2 { margin-top: 12px; }
+    .mt-3 { margin-top: 18px; }
+    .mt-4 { margin-top: 24px; }
+
+    .radio-box {
+      height: 40px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      border: 1px solid #CFC7BA;
+      border-radius: var(--radius-sm);
+      background: #fff;
+    }
+    .radio-box label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 13.5px;
+    }
+    .radio-box input[type="radio"] { accent-color: var(--crimson); width: 16px; height: 16px; }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--rule-soft);
+    }
+    .section-head h2 { font-size: 14px; font-weight: 700; }
+    .section-head span { font-size: 12px; color: var(--muted); }
+
+    /* Product antique sheet honoring #product in original mk.html */
+    .product-sheet {
+      background: var(--antique);
+      border: 3px double var(--antique-rule);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+    }
+
+    /* Summary Strip */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: #fff;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .summary-cell {
+      padding: 16px 20px;
+      border-right: 1px solid var(--rule-soft);
+    }
+    .summary-cell:last-child { border-right: 0; }
+    .summary-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .summary-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .summary-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+    /* Alerts */
+    .alert {
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      margin-bottom: 14px;
+      border: 1px solid transparent;
+    }
+    .alert-err { background: var(--danger-bg); border-color: var(--danger-border); color: #8F1118; }
+    .alert-ok { background: var(--ok-bg); border-color: var(--ok-border); color: #165A2B; }
+
+    /* Toolbar & Segmented Tabs */
+    .toolbar {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--rule-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .toolbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: #F1ECE3;
+      border: 1px solid #DDD5C7;
+      border-radius: var(--radius-sm);
+      padding: 2px;
+    }
+    .seg-btn {
+      background: transparent;
+      border: 0;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #5C544B;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .seg-btn.active { background: #fff; color: var(--ink); font-weight: 600; }
+
+    /* Data Table */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      min-width: 980px;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    thead th {
+      background: #FAF8F4;
+      border-bottom: 1px solid var(--rule);
+      padding: 11px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #5C544B;
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--rule-soft);
+      font-size: 13px;
+      vertical-align: top;
+    }
+    tbody tr:hover { background: #FAF7F1; }
+    tfoot td {
+      background: var(--antique);
+      border-top: 2px solid #D4C6AE;
+      padding: 11px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .num { text-align: right; white-space: nowrap; }
+    .st-paid { color: var(--green); font-weight: 700; }
+    .st-partial { color: var(--amber); font-weight: 700; }
+    .st-pending { color: var(--crimson); font-weight: 700; }
+
+    /* Calculator */
+    .calc-grid { display: grid; grid-template-columns: 5fr 7fr; gap: 20px; align-items: start; }
+    .calc-screen {
+      background: var(--ink);
+      color: #fff;
+      border: 3px double #3A332C;
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      text-align: right;
+      margin-bottom: 12px;
+    }
+    .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .calc-key {
+      height: 46px;
+      border-radius: var(--radius-sm);
+      border: 1px solid #D4CBB9;
+      background: #fff;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .calc-key:hover { background: #FAF7F1; }
+    .calc-key.op { background: #24201B; color: #fff; border-color: #24201B; }
+    .calc-key.eq { background: var(--crimson); color: #fff; border-color: var(--crimson); }
+    .calc-key.ac { background: #FBECEC; color: var(--crimson); border-color: #EBC5C7; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal {
+      background: #fff;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      max-width: 430px;
+      width: 100%;
+      padding: 22px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 70;
+      max-width: 360px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      color: #fff;
+      background: var(--ink);
+      border: 1px solid #3A332C;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
+    .toast.err { background: #8F1118; border-color: #B91C1C; }
+
+    footer {
+      border-top: 1px solid var(--rule);
+      background: #F1ECE3;
+      padding: 16px 20px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .link-btn {
+      background: none;
+      border: 0;
+      color: var(--crimson);
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      font-size: inherit;
+      text-decoration: underline;
+    }
+
+    .row-actions { display: inline-flex; gap: 4px; }
+
+    @media (max-width: 960px) {
+      .auth-grid, .calc-grid { grid-template-columns: 1fr; }
+      .auth-cover { border-right: 0; border-bottom: 1px solid #2E2822; padding: 28px 22px; }
+      .summary-strip { grid-template-columns: repeat(2, 1fr); }
+      .summary-cell { border-bottom: 1px solid var(--rule-soft); }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .summary-strip, .grid-2, .grid-4 { grid-template-columns: 1fr; }
+      .summary-cell { border-right: 0; }
+      .topbar-inner { gap: 10px; padding: 0 12px; }
+      .nav-links { gap: 12px; }
+      .brand span:last-child { display: none; }
+      .auth-form-col, .card-pad { padding: 20px 16px; }
+    }
+  </style>
+<script src="/_aistudio-iframe.js?v=659ba4cc"></script></head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand" id="brandBtn">
+        <span class="urdu">ادھار کتاب</span>
+        <span>Udhar Kitab</span>
+      </button>
+
+      <nav class="nav-links" id="navLinks" aria-label="Primary navigation">
+        <button type="button" class="nav-btn" data-view="dashboard" id="navDashboard">Dashboard</button>
+        <button type="button" class="nav-btn" data-view="login" id="navLogin">Login</button>
+        <button type="button" class="nav-btn" data-view="register" id="navRegister">Register</button>
+        <button type="button" class="nav-btn" data-view="calculator" id="navCalc">Calculate</button>
+        <button type="button" class="nav-btn" data-view="about" id="navAbout">About Us</button>
+      </nav>
+
+      <div id="topActionWrap">
+        <button type="button" class="btn btn-primary btn-sm" id="topPrimaryBtn">Create Account</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Shown only until SUPABASE_URL & SUPABASE_ANON_KEY are configured inside <script> -->
+    <div id="configBanner" class="config-banner hidden">
+      <strong>Supabase setup required before sign-in:</strong> Open this <code>mk.html</code> file in a text editor, replace <code>YOUR_SUPABASE_PROJECT_URL</code> and <code>YOUR_SUPABASE_ANON_KEY</code> (public anon key only — never your secret service role key), and run <code>schema.sql</code> + <code>rls_policies.sql</code> in your Supabase SQL Editor. The <strong>Calculate</strong> and <strong>About Us</strong> pages work immediately.
+    </div>
+
+    <!-- AUTH VIEW (Login / Register / Verify OTP / Forgot Password) -->
+    <section id="viewAuth" class="auth-grid">
+      <div class="auth-cover">
+        <div>
+          <div class="auth-stamp">
+            <div class="urdu">ادھار کتاب</div>
+            <div style="font-size:12px;color:#D2C9BC;margin-top:4px;">Credit Book Management System</div>
+          </div>
+          <h2 style="font-size:26px;color:#fff;line-height:1.3;">Private digital ledger for medical stores and retail shops.</h2>
+          <p style="font-size:13.5px;color:#C4BBB0;margin-top:12px;">
+            Track customer credit entries, partial or full payments, total outstanding balances, and download Excel-ready CSV backups from any device.
+          </p>
+          <div style="margin-top:24px;padding-top:18px;border-top:1px solid #2D2721;font-size:12.5px;color:#B8AEA0;display:grid;gap:12px;">
+            <div><strong style="color:#fff;">Strict Row Level Security</strong><br />Every user has a completely separated customer database. Even Admin accounts cannot view other users' private records.</div>
+            <div><strong style="color:#fff;">SMS-Verified Mobile Access</strong><br />Register, sign in, and reset passwords with your mobile number and SMS OTP.</div>
+            <div><strong style="color:#fff;">CNIC-Free Privacy</strong><br />The CNIC Number field has been removed completely from forms, tables, database, and backups.</div>
+          </div>
+        </div>
+        <div style="margin-top:24px;padding-top:14px;border-top:1px solid #2D2721;font-size:12px;color:#C4BBB0;">
+          Upgraded from <span class="mono" style="color:#fff;">mk.html</span>
+        </div>
+      </div>
+
+      <div class="auth-form-col">
+        <div class="auth-box">
+          <div id="authAlert" class="alert hidden" role="alert"></div>
+
+          <!-- LOGIN FORM -->
+          <form id="loginForm">
+            <p style="font-size:12px;color:var(--muted);margin:0;">Account Access</p>
+            <h2 style="font-size:22px;margin-top:4px;">Sign in to your credit book</h2>
+            <p style="font-size:13px;color:var(--ink-soft);margin:6px 0 18px;">Enter your registered mobile number and password.</p>
+
+            <div>
+              <label class="field-label" for="loginMobile">Mobile Number</label>
+              <input class="input mono" id="loginMobile" type="tel" placeholder="03001234567 or +923001234567" required />
+            </div>
+            <div class="mt-2">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <label class="field-label" for="loginPassword">Password</label>
+                <button type="button" class="link-btn" style="font-size:12px;" id="goForgotBtn">Forgot Password?</button>
+              </div>
+              <input class="input" id="loginPassword" type="password" placeholder="Enter your password" required />
+            </div>
+            <button type="submit" class="btn btn-primary mt-3" style="width:100%;" id="loginSubmitBtn">Sign In</button>
+            <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--rule-soft);display:flex;justify-content:space-between;font-size:13px;">
+              <span style="color:var(--muted);">New shop owner?</span>
+              <button type="button" class="link-btn" id="goRegisterBtn">Register an account</button>
+            </div>
+          </form>
+
+          <!-- REGISTER FORM -->
+          <form id="registerForm" class="hidden">
+            <p style="font-size:12px;color:var(--muted);margin:0;">New Private Ledger</p>
+            <h2 style="font-size:22px;margin-top:4px;">Create your account</h2>
+            <p style="font-size:13px;color:var(--ink-soft);margin:6px 0 16px;">Register with your mobile number and verify via SMS OTP.</p>
+
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="regMobile">Mobile Number *</label>
+                <input class="input mono" id="regMobile" type="tel" placeholder="03001234567" required />
+              </div>
+              <div>
+                <label class="field-label" for="regName">Owner Name</label>
+                <input class="input" id="regName" type="text" placeholder="Your full name" />
+              </div>
+            </div>
+            <div class="grid-2 mt-2">
+              <div>
+                <label class="field-label" for="regShop">Shop Name</label>
+                <input class="input" id="regShop" type="text" placeholder="Enter the name of your shop" />
+              </div>
+              <div>
+                <label class="field-label" for="regCategory">Shop Category</label>
+                <select class="input" id="regCategory">
+                  <option value="Medical Store">Medical Store</option>
+                  <option value="Pharmacy &amp; Clinic">Pharmacy &amp; Clinic</option>
+                  <option value="General Store">General Store</option>
+                  <option value="Grocery / Kiryana">Grocery / Kiryana</option>
+                  <option value="Wholesale Depot">Wholesale Depot</option>
+                  <option value="Hardware Store">Hardware Store</option>
+                  <option value="Electronics">Electronics</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2 mt-2">
+              <div>
+                <label class="field-label" for="regPassword">Password *</label>
+                <input class="input" id="regPassword" type="password" minlength="8" placeholder="Min. 8 characters" required />
+              </div>
+              <div>
+                <label class="field-label" for="regConfirm">Confirm Password *</label>
+                <input class="input" id="regConfirm" type="password" minlength="8" placeholder="Re-enter password" required />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary mt-3" style="width:100%;" id="regSubmitBtn">Register &amp; Send SMS Code</button>
+            <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--rule-soft);display:flex;justify-content:space-between;font-size:13px;">
+              <span style="color:var(--muted);">Already registered?</span>
+              <button type="button" class="link-btn" id="goLoginBtn">Sign in instead</button>
+            </div>
+          </form>
+
+          <!-- VERIFY OTP FORM -->
+          <form id="otpForm" class="hidden">
+            <p style="font-size:12px;color:var(--muted);margin:0;">SMS Verification</p>
+            <h2 style="font-size:22px;margin-top:4px;">Verify your mobile number</h2>
+            <p style="font-size:13px;color:var(--ink-soft);margin:6px 0 16px;">Enter the 6-digit SMS code sent to <strong class="mono" id="otpPhoneLabel"></strong>.</p>
+            <div>
+              <label class="field-label" for="otpCode">6-Digit SMS Code</label>
+              <input class="input mono" id="otpCode" type="text" inputmode="numeric" maxlength="6" placeholder="000000" style="text-align:center;font-size:20px;letter-spacing:0.35em;height:48px;" required />
+            </div>
+            <button type="submit" class="btn btn-primary mt-3" style="width:100%;" id="otpSubmitBtn">Verify &amp; Open Dashboard</button>
+            <div style="margin-top:14px;display:flex;justify-content:space-between;font-size:12px;">
+              <button type="button" class="link-btn" id="otpBackBtn">Back</button>
+              <button type="button" class="link-btn" id="otpResendBtn">Resend SMS Code</button>
+            </div>
+          </form>
+
+          <!-- FORGOT PASSWORD FORM -->
+          <form id="forgotForm" class="hidden">
+            <p style="font-size:12px;color:var(--muted);margin:0;">Account Recovery</p>
+            <h2 style="font-size:22px;margin-top:4px;">Reset your password</h2>
+            <p style="font-size:13px;color:var(--ink-soft);margin:6px 0 16px;">Request a 6-digit SMS reset code to set a new password.</p>
+            <div id="fpStep1">
+              <label class="field-label" for="fpMobile">Registered Mobile Number</label>
+              <input class="input mono" id="fpMobile" type="tel" placeholder="03001234567 or +923001234567" required />
+              <button type="button" class="btn btn-primary mt-3" style="width:100%;" id="fpSendBtn">Send Reset SMS Code</button>
+            </div>
+            <div id="fpStep2" class="hidden">
+              <div>
+                <label class="field-label" for="fpCode">6-Digit SMS Code</label>
+                <input class="input mono" id="fpCode" type="text" inputmode="numeric" maxlength="6" placeholder="000000" style="text-align:center;font-size:18px;letter-spacing:0.3em;" />
+              </div>
+              <div class="grid-2 mt-2">
+                <div>
+                  <label class="field-label" for="fpNewPass">New Password</label>
+                  <input class="input" id="fpNewPass" type="password" minlength="8" placeholder="Min. 8 chars" />
+                </div>
+                <div>
+                  <label class="field-label" for="fpConfirmPass">Confirm Password</label>
+                  <input class="input" id="fpConfirmPass" type="password" minlength="8" placeholder="Re-enter" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary mt-3" style="width:100%;" id="fpResetBtn">Update Password</button>
+            </div>
+            <div class="mt-3" style="font-size:12px;">
+              <button type="button" class="link-btn" id="fpBackBtn">Back to Sign In</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD VIEW -->
+    <section id="viewDashboard" class="hidden">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+        <div style="font-size:13px;color:var(--ink-soft);">
+          Signed in as <strong id="userBadgePhone" class="mono"></strong> · Role: <strong id="userBadgeRole">Owner</strong>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-dark btn-sm" id="topCsvBtn">Download Backup (CSV)</button>
+          <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Log Out</button>
+        </div>
+      </div>
+
+      <!-- 4-Column Financial Summary Strip -->
+      <div class="summary-strip" aria-label="Ledger summary">
+        <div class="summary-cell">
+          <div class="summary-label">Customer Records</div>
+          <div class="summary-val mono" id="sumCount">0</div>
+          <div class="summary-sub mono" id="sumBreakdown">0 paid · 0 partial · 0 pending</div>
+        </div>
+        <div class="summary-cell">
+          <div class="summary-label">Total Billed</div>
+          <div class="summary-val mono" id="sumBilled">PKR 0</div>
+          <div class="summary-sub">All logged entries</div>
+        </div>
+        <div class="summary-cell">
+          <div class="summary-label">Total Collected</div>
+          <div class="summary-val mono" id="sumPaid" style="color:var(--green);">PKR 0</div>
+          <div class="summary-sub">Cash &amp; installments</div>
+        </div>
+        <div class="summary-cell">
+          <div class="summary-label">Total Outstanding Udhar</div>
+          <div class="summary-val mono" id="sumOutstanding" style="color:var(--crimson);">PKR 0</div>
+          <div class="summary-sub">Remaining receivable</div>
+        </div>
+      </div>
+
+      <!-- Udhar Kitab Entry Form (upgraded mk.html — NO CNIC) -->
+      <div class="card" id="entryFormCard">
+        <div class="stamp-banner">
+          <div style="display:flex;align-items:baseline;gap:12px;">
+            <h1 class="urdu">ادھار کتاب</h1>
+            <span class="stamp-sub" id="formModeTitle">New Customer Credit Record</span>
+          </div>
+          <span class="stamp-sub">Private to your account · Saved automatically</span>
+        </div>
+
+        <form id="recordForm" class="card-pad" novalidate>
+          <div id="formAlert" class="alert alert-err hidden" role="alert"></div>
+
+          <div class="section-head">
+            <h2>01. Shop Details</h2>
+            <span>Medical Store &amp; retail ledger</span>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="shopName">Shop Name *</label>
+              <input class="input" id="shopName" type="text" placeholder="Enter the name of your shop" required />
+            </div>
+            <div>
+              <label class="field-label" for="shopCategory">Shop Category *</label>
+              <select class="input" id="shopCategory" required>
+                <option value="Medical Store">Medical Store</option>
+                <option value="Pharmacy &amp; Clinic">Pharmacy &amp; Clinic</option>
+                <option value="General Store">General Store</option>
+                <option value="Grocery / Kiryana">Grocery / Kiryana</option>
+                <option value="Wholesale Depot">Wholesale Depot</option>
+                <option value="Hardware Store">Hardware Store</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="section-head mt-4">
+            <h2>02. Customer Information</h2>
+            <span>CNIC field removed for privacy</span>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label class="field-label" for="customerName">Customer Name *</label>
+              <input class="input" id="customerName" type="text" placeholder="Full name" required />
+            </div>
+            <div>
+              <span class="field-label">Gender *</span>
+              <div class="radio-box">
+                <label><input type="radio" name="gender" value="Male" checked /> Male</label>
+                <label><input type="radio" name="gender" value="Female" /> Female</label>
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="contactNumber">Contact Number *</label>
+              <input class="input mono" id="contactNumber" type="tel" placeholder="03001234567" required />
+            </div>
+          </div>
+          <div class="grid-2 mt-2">
+            <div>
+              <label class="field-label" for="address">Address *</label>
+              <input class="input" id="address" type="text" placeholder="House / Street / City" required />
+            </div>
+            <div>
+              <label class="field-label" for="email">Email Address *</label>
+              <input class="input" id="email" type="email" placeholder="customer@example.com" required />
+            </div>
+          </div>
+
+          <div class="product-sheet mt-4">
+            <div class="section-head" style="border-bottom-color:#DACBB4;">
+              <h2>03. Product &amp; Payment</h2>
+              <span class="mono" id="liveCalcBadge">Status: Pending · Remaining: PKR 0</span>
+            </div>
+            <div class="grid-4">
+              <div>
+                <label class="field-label" for="productName">Product Name *</label>
+                <input class="input" id="productName" type="text" placeholder="Medicine / Item name" required />
+              </div>
+              <div>
+                <label class="field-label" for="productAmount">Product Amount (PKR) *</label>
+                <input class="input mono" id="productAmount" type="number" min="0" step="0.01" placeholder="0" required />
+              </div>
+              <div>
+                <label class="field-label" for="productQuantity">Product Quantity *</label>
+                <input class="input mono" id="productQuantity" type="number" min="1" step="1" value="1" required />
+              </div>
+              <div>
+                <label class="field-label" for="receivingDate">Receiving Date *</label>
+                <input class="input mono" id="receivingDate" type="date" required />
+              </div>
+            </div>
+            <div class="grid-4 mt-2">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <label class="field-label" for="totalAmount">Total Amount (PKR) *</label>
+                  <button type="button" class="link-btn" style="font-size:11px;color:#7A5937;" id="toggleManualTotal">Edit total</button>
+                </div>
+                <input class="input mono" id="totalAmount" type="number" min="0" step="0.01" readonly required />
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <label class="field-label" for="paidAmount">Paid Amount (PKR)</label>
+                  <span style="font-size:11px;">
+                    <button type="button" class="link-btn" id="setZeroPaid">Udhar</button> /
+                    <button type="button" class="link-btn" style="color:var(--green);" id="setFullPaid">Full</button>
+                  </span>
+                </div>
+                <input class="input mono" id="paidAmount" type="number" min="0" step="0.01" value="0" />
+              </div>
+              <div>
+                <label class="field-label" for="paymentMethod">Payment Method *</label>
+                <select class="input" id="paymentMethod" required>
+                  <option value="Cash">Cash</option>
+                  <option value="Credit (Udhar)">Credit (Udhar)</option>
+                  <option value="JazzCash">JazzCash</option>
+                  <option value="EasyPaisa">EasyPaisa</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="Card">Card</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="notes">Notes (optional)</label>
+                <input class="input" id="notes" type="text" maxlength="500" placeholder="Due date or bill ref" />
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:18px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;">
+            <button type="button" class="btn btn-ghost" id="resetFormBtn">Clear</button>
+            <button type="submit" class="btn btn-primary" id="saveRecordBtn">Submit Record</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Customer Record Table -->
+      <div class="card mt-4">
+        <div class="toolbar">
+          <div>
+            <h2 style="font-size:16px;">Customer Credit Records</h2>
+            <div style="font-size:12px;color:var(--muted);" id="tableCountNote">Showing 0 records</div>
+          </div>
+          <div class="toolbar-controls">
+            <input class="input" id="searchInput" type="search" placeholder="Search name, contact, product..." style="height:34px;width:230px;font-size:12.5px;" />
+            <div class="seg-group" id="statusFilterGroup" role="group" aria-label="Filter by payment status">
+              <button type="button" class="seg-btn active" data-status="All">All</button>
+              <button type="button" class="seg-btn" data-status="Pending">Pending</button>
+              <button type="button" class="seg-btn" data-status="Partial">Partial</button>
+              <button type="button" class="seg-btn" data-status="Paid">Paid</button>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="exportCsvBtn">Export CSV</button>
+            <button type="button" class="btn btn-outline btn-sm" id="exportJsonBtn">JSON</button>
+          </div>
+        </div>
+
+        <div id="tableEmpty" style="padding:44px 20px;text-align:center;color:var(--muted);" class="hidden">
+          No customer records found. Add your first credit record using the form above.
+        </div>
+
+        <div class="table-wrap" id="tableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Customer &amp; Contact</th>
+                <th>Shop</th>
+                <th>Product</th>
+                <th class="num">Qty × Price</th>
+                <th class="num">Total (PKR)</th>
+                <th class="num">Paid</th>
+                <th class="num">Outstanding</th>
+                <th>Method</th>
+                <th>Status</th>
+                <th class="num">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTbody"></tbody>
+            <tfoot>
+              <tr>
+                <td colspan="5" id="footLabel">Totals (0 shown)</td>
+                <td class="num mono" id="footTotal">PKR 0</td>
+                <td class="num mono" id="footPaid" style="color:var(--green);">PKR 0</td>
+                <td class="num mono" id="footOut" style="color:var(--crimson);">PKR 0</td>
+                <td colspan="3"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CALCULATOR VIEW (calculator.html) -->
+    <section id="viewCalculator" class="hidden">
+      <div class="stamp-banner" style="border-radius:var(--radius);margin-bottom:20px;">
+        <div>
+          <h1 style="font-size:22px;color:#fff;">Udhar &amp; Medical Store Calculator</h1>
+          <div class="stamp-sub">Standard arithmetic calculator &amp; quick invoice / credit balance estimator</div>
+        </div>
+        <span class="urdu" style="font-size:26px;color:var(--crimson-bright);font-weight:700;">ادھار کتاب</span>
+      </div>
+
+      <div class="calc-grid">
+        <div class="card card-pad">
+          <h2 style="font-size:15px;margin-bottom:12px;">Standard Calculator</h2>
+          <div class="calc-screen">
+            <div id="calcExpr" class="mono" style="font-size:12px;color:#A89F92;min-height:18px;"></div>
+            <div id="calcDisp" class="mono" style="font-size:30px;font-weight:700;overflow-x:auto;">0</div>
+          </div>
+          <div class="calc-keys" id="calcKeys">
+            <button type="button" class="calc-key ac" data-k="AC">AC</button>
+            <button type="button" class="calc-key" data-k="BS">⌫</button>
+            <button type="button" class="calc-key" data-k="%">%</button>
+            <button type="button" class="calc-key op" data-k="/">÷</button>
+            <button type="button" class="calc-key mono" data-k="7">7</button>
+            <button type="button" class="calc-key mono" data-k="8">8</button>
+            <button type="button" class="calc-key mono" data-k="9">9</button>
+            <button type="button" class="calc-key op" data-k="*">×</button>
+            <button type="button" class="calc-key mono" data-k="4">4</button>
+            <button type="button" class="calc-key mono" data-k="5">5</button>
+            <button type="button" class="calc-key mono" data-k="6">6</button>
+            <button type="button" class="calc-key op" data-k="-">−</button>
+            <button type="button" class="calc-key mono" data-k="1">1</button>
+            <button type="button" class="calc-key mono" data-k="2">2</button>
+            <button type="button" class="calc-key mono" data-k="3">3</button>
+            <button type="button" class="calc-key op" data-k="+">+</button>
+            <button type="button" class="calc-key mono" data-k="SIGN">+/−</button>
+            <button type="button" class="calc-key mono" data-k="0">0</button>
+            <button type="button" class="calc-key mono" data-k=".">.</button>
+            <button type="button" class="calc-key eq" data-k="=">=</button>
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <h2 style="font-size:15px;margin-bottom:14px;">Quick Bill &amp; Udhar Balance Estimator</h2>
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="estPrice">Unit Price (PKR)</label>
+              <input class="input mono" id="estPrice" type="number" min="0" step="0.01" value="250" />
+            </div>
+            <div>
+              <label class="field-label" for="estQty">Quantity</label>
+              <input class="input mono" id="estQty" type="number" min="1" step="1" value="2" />
+            </div>
+            <div>
+              <label class="field-label" for="estDisc">Discount (%)</label>
+              <input class="input mono" id="estDisc" type="number" min="0" max="100" step="0.5" value="0" />
+            </div>
+            <div>
+              <label class="field-label" for="estTax">GST / Tax (%)</label>
+              <input class="input mono" id="estTax" type="number" min="0" max="100" step="0.5" value="0" />
+            </div>
+            <div>
+              <label class="field-label" for="estPrev">Previous Udhar (PKR)</label>
+              <input class="input mono" id="estPrev" type="number" min="0" step="0.01" value="0" />
+            </div>
+            <div>
+              <label class="field-label" for="estCash">Cash Received (PKR)</label>
+              <input class="input mono" id="estCash" type="number" min="0" step="0.01" value="0" />
+            </div>
+          </div>
+
+          <div class="product-sheet mt-3" style="display:grid;gap:8px;font-size:13.5px;">
+            <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><strong class="mono" id="estSub">PKR 500</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>Net Current Bill</span><strong class="mono" id="estNet">PKR 500</strong></div>
+            <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:2px solid #BDAE95;font-size:16px;">
+              <span id="estFinalLabel">Remaining Udhar</span>
+              <strong class="mono" id="estFinalVal" style="color:var(--crimson);">PKR 500</strong>
+            </div>
+          </div>
+
+          <div class="mt-3" style="display:flex;justify-content:flex-end;gap:10px;">
+            <button type="button" class="btn btn-primary hidden" id="sendToLedgerBtn">Send Bill to New Entry →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT US VIEW (abouts.html) -->
+    <section id="viewAbout" class="hidden">
+      <div class="stamp-banner" style="border-radius:var(--radius);margin-bottom:20px;padding:28px 24px;">
+        <div>
+          <div class="urdu" style="font-size:32px;color:var(--crimson-bright);font-weight:700;">ادھار کتاب</div>
+          <h1 style="font-size:24px;color:#fff;margin-top:4px;">About Udhar Kitab Credit Book System</h1>
+          <div class="stamp-sub" style="margin-top:6px;max-width:640px;">
+            Upgraded from the original <code>mk.html</code> credit ledger into a secure, multi-user web application designed for Medical Stores and retail shops.
+          </div>
+        </div>
+      </div>
+      <div class="card card-pad" style="display:grid;gap:20px;color:var(--ink-soft);">
+        <div>
+          <h2 style="font-size:16px;color:var(--ink);">01. Preserved Shop Features (No CNIC)</h2>
+          <p style="margin:6px 0 0;">Includes Shop Name, Shop Category (defaulting to Medical Store), Customer Name, Gender, Address, Contact Number, Email Address, Product Name, Amount, Receiving Date, Quantity, auto-calculated Total Amount, Paid &amp; Remaining Balance, Payment Method, Calculate page, and About Us page. The CNIC Number field has been removed completely.</p>
+        </div>
+        <div style="border-top:1px solid var(--rule-soft);padding-top:16px;">
+          <h2 style="font-size:16px;color:var(--ink);">02. Strict Per-User Database Isolation</h2>
+          <p style="margin:6px 0 0;">Every record is bound to the signed-in user's unique Supabase Auth ID and enforced by PostgreSQL Row Level Security (<code>FORCE ROW LEVEL SECURITY</code>). No user—including Admin—can read, edit, delete, or export another user's private customer records.</p>
+        </div>
+        <div style="border-top:1px solid var(--rule-soft);padding-top:16px;">
+          <h2 style="font-size:16px;color:var(--ink);">03. Excel-Compatible CSV Backups</h2>
+          <p style="margin:6px 0 0;">Download your own credit book anytime as a UTF-8 BOM Excel CSV or JSON backup with spreadsheet formula protection.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Udhar Kitab (<span class="urdu">ادھار کتاب</span>) · Standalone Multi-User Credit Book (<span class="mono">mk.html</span>)
+  </footer>
+
+  <!-- DELETE MODAL -->
+  <div id="deleteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h3 style="font-size:18px;">Delete customer record?</h3>
+      <p id="deleteModalText" style="font-size:13.5px;color:var(--ink-soft);margin:10px 0 20px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn btn-ghost btn-sm" id="cancelDeleteBtn">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" id="confirmDeleteBtn">Delete Permanently</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAYMENT MODAL -->
+  <div id="payModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h3 style="font-size:18px;">Record Payment</h3>
+      <p id="payModalSub" style="font-size:12.5px;color:var(--muted);margin:4px 0 14px;"></p>
+      <div>
+        <label class="field-label" for="payAddInput">Amount Received Now (PKR)</label>
+        <input class="input mono" id="payAddInput" type="number" min="0.01" step="0.01" />
+      </div>
+      <div class="mt-2">
+        <label class="field-label" for="payMethodInput">Payment Method</label>
+        <select class="input" id="payMethodInput">
+          <option value="Cash">Cash</option>
+          <option value="JazzCash">JazzCash</option>
+          <option value="EasyPaisa">EasyPaisa</option>
+          <option value="Bank Transfer">Bank Transfer</option>
+          <option value="Card">Card</option>
+        </select>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-ghost btn-sm" id="cancelPayBtn">Cancel</button>
+        <button type="button" class="btn btn-dark btn-sm" id="savePartialPayBtn">Save Amount</button>
+        <button type="button" class="btn btn-green btn-sm" id="saveFullPayBtn">Mark Full Paid</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION — Paste your Supabase Project URL and PUBLIC Anon Key below.
+    // WARNING: NEVER paste your secret service_role key in frontend HTML/JS!
+    // Run supabase/schema.sql and supabase/rls_policies.sql in Supabase first.
+    // =========================================================================
+    const SUPABASE_URL = 'YOUR_SUPABASE_PROJECT_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+
+    const isConfigured =
+      SUPABASE_URL.startsWith('https://') &&
+      !SUPABASE_URL.includes('YOUR_SUPABASE') &&
+      SUPABASE_ANON_KEY.length > 20 &&
+      !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE');
+
+    const sb = isConfigured && window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    if (!sb) {
+      document.getElementById('configBanner').classList.remove('hidden');
+    }
+
+    // State
+    let currentUser = null;
+    let currentProfile = null;
+    let allRecords = [];
+    let statusFilter = 'All';
+    let editingId = null;
+    let manualTotal = false;
+    let pendingOtpPhone = '';
+    let deleteTarget = null;
+    let payTarget = null;
+    let currentView = 'login';
+
+    // Helpers
+    const $ = (id) => document.getElementById(id);
+    const roundMoney = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
+    const fmtPKR = (v) => 'PKR ' + new Intl.NumberFormat('en-PK', {
+      minimumFractionDigits: v % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2
+    }).format(Number.isFinite(v) ? v : 0);
+    const fmtNum = (v) => new Intl.NumberFormat('en-PK', {
+      minimumFractionDigits: v % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2
+    }).format(Number.isFinite(v) ? v : 0);
+
+    function normalizePhone(raw) {
+      const c = String(raw || '').trim().replace(/[\s\-()]/g, '');
+      if (/^03\d{9}$/.test(c)) return '+92' + c.slice(1);
+      if (/^923\d{9}$/.test(c)) return '+' + c;
+      return c;
+    }
+    function isValidPhone(raw) {
+      return /^\+?[0-9]{10,15}$/.test(normalizePhone(raw));
+    }
+    function displayPhone(phone) {
+      if (/^\+923\d{9}$/.test(phone)) {
+        const local = '0' + phone.slice(3);
+        return local.slice(0, 4) + '-' + local.slice(4);
+      }
+      return phone || '';
+    }
+    function isValidEmail(raw) {
+      return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(raw || '').trim());
+    }
+    function todayIso() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function escapeCsv(val) {
+      if (val === null || val === undefined) return '""';
+      let s = String(val);
+      if (/^[=+\-@\t\r]/.test(s.trimStart())) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    function showToast(msg, isErr) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.className = 'toast' + (isErr ? ' err' : '');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+    function showAuthAlert(msg, isOk) {
+      const el = $('authAlert');
+      if (!msg) { el.classList.add('hidden'); return; }
+      el.textContent = msg;
+      el.className = 'alert ' + (isOk ? 'alert-ok' : 'alert-err');
+    }
+
+    // Navigation
+    function setView(view) {
+      if (view === 'dashboard' && !currentUser) view = 'login';
+      if ((view === 'login' || view === 'register' || view === 'forgot' || view === 'otp') && currentUser) {
+        view = 'dashboard';
+      }
+      currentView = view;
+
+      $('viewAuth').classList.toggle('hidden', !['login', 'register', 'otp', 'forgot'].includes(view));
+      $('viewDashboard').classList.toggle('hidden', view !== 'dashboard');
+      $('viewCalculator').classList.toggle('hidden', view !== 'calculator');
+      $('viewAbout').classList.toggle('hidden', view !== 'about');
+
+      $('loginForm').classList.toggle('hidden', view !== 'login');
+      $('registerForm').classList.toggle('hidden', view !== 'register');
+      $('otpForm').classList.toggle('hidden', view !== 'otp');
+      $('forgotForm').classList.toggle('hidden', view !== 'forgot');
+
+      $('navDashboard').classList.toggle('hidden', !currentUser);
+      $('navLogin').classList.toggle('hidden', !!currentUser);
+      $('navRegister').classList.toggle('hidden', !!currentUser);
+      $('sendToLedgerBtn').classList.toggle('hidden', !currentUser);
+
+      document.querySelectorAll('.nav-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.view === view || (b.dataset.view === 'login' && (view === 'forgot' || view === 'otp')));
+      });
+
+      const topBtn = $('topPrimaryBtn');
+      if (currentUser) {
+        topBtn.textContent = 'Download CSV';
+        topBtn.onclick = () => exportRecords('csv');
+      } else if (view === 'register') {
+        topBtn.textContent = 'Sign In';
+        topBtn.onclick = () => { showAuthAlert(''); setView('login'); };
+      } else {
+        topBtn.textContent = 'Create Account';
+        topBtn.onclick = () => { showAuthAlert(''); setView('register'); };
+      }
+    }
+
+    document.querySelectorAll('.nav-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        showAuthAlert('');
+        setView(b.dataset.view);
+      });
+    });
+    $('brandBtn').addEventListener('click', () => setView(currentUser ? 'dashboard' : 'login'));
+    $('goRegisterBtn').addEventListener('click', () => { showAuthAlert(''); setView('register'); });
+    $('goLoginBtn').addEventListener('click', () => { showAuthAlert(''); setView('login'); });
+    $('goForgotBtn').addEventListener('click', () => { showAuthAlert(''); setView('forgot'); });
+    $('otpBackBtn').addEventListener('click', () => { showAuthAlert(''); setView('register'); });
+    $('fpBackBtn').addEventListener('click', () => { showAuthAlert(''); setView('login'); });
+
+    function requireSupabase() {
+      if (!sb) {
+        showAuthAlert('Add your SUPABASE_URL and SUPABASE_ANON_KEY inside mk.html first.');
+        return false;
+      }
+      return true;
+    }
+
+    // Auth handlers
+    $('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthAlert('');
+      if (!requireSupabase()) return;
+      const phone = normalizePhone($('loginMobile').value);
+      const password = $('loginPassword').value;
+      if (!isValidPhone(phone) || !password) {
+        showAuthAlert('Enter a valid mobile number and password.');
+        return;
+      }
+      $('loginSubmitBtn').disabled = true;
+      const { data, error } = await sb.auth.signInWithPassword({ phone, password });
+      $('loginSubmitBtn').disabled = false;
+      if (error) {
+        showAuthAlert(error.message);
+        return;
+      }
+      await onSignedIn(data.user);
+    });
+
+    $('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthAlert('');
+      if (!requireSupabase()) return;
+      const phone = normalizePhone($('regMobile').value);
+      const password = $('regPassword').value;
+      const confirm = $('regConfirm').value;
+      if (!isValidPhone(phone)) { showAuthAlert('Enter a valid 11-digit mobile number.'); return; }
+      if (password.length < 8) { showAuthAlert('Password must be at least 8 characters.'); return; }
+      if (password !== confirm) { showAuthAlert('Passwords do not match.'); return; }
+
+      $('regSubmitBtn').disabled = true;
+      const { data, error } = await sb.auth.signUp({
+        phone,
+        password,
+        options: {
+          data: {
+            mobile_number: phone,
+            full_name: $('regName').value.trim(),
+            default_shop_name: $('regShop').value.trim(),
+            default_shop_category: $('regCategory').value
+          }
+        }
+      });
+      $('regSubmitBtn').disabled = false;
+      if (error) { showAuthAlert(error.message); return; }
+
+      if (data.session && data.user) {
+        await onSignedIn(data.user);
+      } else {
+        pendingOtpPhone = phone;
+        $('otpPhoneLabel').textContent = displayPhone(phone);
+        showAuthAlert('Verification code sent via SMS.', true);
+        setView('otp');
+      }
+    });
+
+    $('otpForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthAlert('');
+      if (!requireSupabase()) return;
+      const token = $('otpCode').value.trim();
+      if (!/^\d{6}$/.test(token)) { showAuthAlert('Enter the 6-digit SMS code.'); return; }
+      $('otpSubmitBtn').disabled = true;
+      const { data, error } = await sb.auth.verifyOtp({
+        phone: pendingOtpPhone,
+        token,
+        type: 'sms'
+      });
+      $('otpSubmitBtn').disabled = false;
+      if (error) { showAuthAlert(error.message); return; }
+      await onSignedIn(data.user);
+    });
+
+    $('otpResendBtn').addEventListener('click', async () => {
+      if (!requireSupabase() || !pendingOtpPhone) return;
+      const { error } = await sb.auth.resend({ type: 'sms', phone: pendingOtpPhone });
+      if (error) showAuthAlert(error.message);
+      else showAuthAlert('New SMS code sent.', true);
+    });
+
+    $('fpSendBtn').addEventListener('click', async () => {
+      showAuthAlert('');
+      if (!requireSupabase()) return;
+      const phone = normalizePhone($('fpMobile').value);
+      if (!isValidPhone(phone)) { showAuthAlert('Enter your registered mobile number.'); return; }
+      $('fpSendBtn').disabled = true;
+      const { error } = await sb.auth.signInWithOtp({ phone });
+      $('fpSendBtn').disabled = false;
+      if (error) { showAuthAlert(error.message); return; }
+      pendingOtpPhone = phone;
+      $('fpStep1').classList.add('hidden');
+      $('fpStep2').classList.remove('hidden');
+      showAuthAlert('SMS reset code sent.', true);
+    });
+
+    $('forgotForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthAlert('');
+      if (!requireSupabase()) return;
+      const token = $('fpCode').value.trim();
+      const newPass = $('fpNewPass').value;
+      const conf = $('fpConfirmPass').value;
+      if (!/^\d{6}$/.test(token)) { showAuthAlert('Enter the 6-digit SMS code.'); return; }
+      if (newPass.length < 8) { showAuthAlert('New password must be at least 8 characters.'); return; }
+      if (newPass !== conf) { showAuthAlert('Passwords do not match.'); return; }
+
+      $('fpResetBtn').disabled = true;
+      const v = await sb.auth.verifyOtp({ phone: pendingOtpPhone, token, type: 'sms' });
+      if (v.error) { $('fpResetBtn').disabled = false; showAuthAlert(v.error.message); return; }
+      const u = await sb.auth.updateUser({ password: newPass });
+      await sb.auth.signOut();
+      $('fpResetBtn').disabled = false;
+      if (u.error) { showAuthAlert(u.error.message); return; }
+      $('fpStep1').classList.remove('hidden');
+      $('fpStep2').classList.add('hidden');
+      setView('login');
+      showAuthAlert('Password updated! Please sign in with your new password.', true);
+    });
+
+    $('logoutBtn').addEventListener('click', async () => {
+      if (sb) await sb.auth.signOut();
+      currentUser = null;
+      currentProfile = null;
+      allRecords = [];
+      resetRecordForm();
+      setView('login');
+      showToast('Logged out safely.');
+    });
+
+    async function onSignedIn(user) {
+      currentUser = user;
+      const { data: prof } = await sb
+        .from('profiles')
+        .select('id, mobile_number, full_name, default_shop_name, default_shop_category, role')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      currentProfile = prof || {
+        mobile_number: user.phone || '',
+        default_shop_name: '',
+        default_shop_category: 'Medical Store',
+        role: 'user'
+      };
+      $('userBadgePhone').textContent = displayPhone(currentProfile.mobile_number || user.phone || '');
+      $('userBadgeRole').textContent = currentProfile.role === 'admin' ? 'Admin' : 'Owner';
+      if (!$('shopName').value && currentProfile.default_shop_name) {
+        $('shopName').value = currentProfile.default_shop_name;
+      }
+      if (currentProfile.default_shop_category) {
+        $('shopCategory').value = currentProfile.default_shop_category;
+      }
+      setView('dashboard');
+      await loadRecords();
+    }
+
+    // Form calculations
+    function syncTotals() {
+      const amt = Number($('productAmount').value) || 0;
+      const qty = Math.max(0, Math.floor(Number($('productQuantity').value) || 0));
+      let total = manualTotal ? Math.max(0, roundMoney(Number($('totalAmount').value) || 0)) : roundMoney(amt * qty);
+      if (!manualTotal) $('totalAmount').value = amt > 0 && qty > 0 ? String(total) : '';
+      const paid = Math.max(0, roundMoney(Number($('paidAmount').value) || 0));
+      const rem = roundMoney(Math.max(0, total - paid));
+      const st = total === 0 || paid >= total ? 'Paid' : (paid > 0 ? 'Partial' : 'Pending');
+      $('liveCalcBadge').textContent = 'Status: ' + st + ' · Remaining: ' + fmtPKR(rem);
+    }
+    ['productAmount', 'productQuantity', 'totalAmount', 'paidAmount'].forEach((id) => {
+      $(id).addEventListener('input', syncTotals);
+    });
+    $('toggleManualTotal').addEventListener('click', () => {
+      manualTotal = !manualTotal;
+      $('totalAmount').readOnly = !manualTotal;
+      $('toggleManualTotal').textContent = manualTotal ? 'Auto-calc' : 'Edit total';
+      syncTotals();
+    });
+    $('setZeroPaid').addEventListener('click', () => { $('paidAmount').value = '0'; syncTotals(); });
+    $('setFullPaid').addEventListener('click', () => {
+      $('paidAmount').value = $('totalAmount').value || '0';
+      syncTotals();
+    });
+    $('receivingDate').value = todayIso();
+
+    function resetRecordForm() {
+      editingId = null;
+      manualTotal = false;
+      $('totalAmount').readOnly = true;
+      $('toggleManualTotal').textContent = 'Edit total';
+      $('formModeTitle').textContent = 'New Customer Credit Record';
+      $('saveRecordBtn').textContent = 'Submit Record';
+      $('resetFormBtn').textContent = 'Clear';
+      $('formAlert').classList.add('hidden');
+      const keepShop = $('shopName').value || (currentProfile && currentProfile.default_shop_name) || '';
+      const keepCat = $('shopCategory').value || (currentProfile && currentProfile.default_shop_category) || 'Medical Store';
+      $('recordForm').reset();
+      $('shopName').value = keepShop;
+      $('shopCategory').value = keepCat;
+      $('productQuantity').value = '1';
+      $('paidAmount').value = '0';
+      $('receivingDate').value = todayIso();
+      syncTotals();
+    }
+    $('resetFormBtn').addEventListener('click', resetRecordForm);
+
+    function showFormErr(msg) {
+      const el = $('formAlert');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    $('recordForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('formAlert').classList.add('hidden');
+      if (!sb || !currentUser) return;
+
+      const shop_name = $('shopName').value.trim();
+      const shop_category = $('shopCategory').value;
+      const customer_name = $('customerName').value.trim();
+      const genderEl = document.querySelector('input[name="gender"]:checked');
+      const gender = genderEl ? genderEl.value : 'Male';
+      const address = $('address').value.trim();
+      const contact_number = normalizePhone($('contactNumber').value);
+      const email = $('email').value.trim().toLowerCase();
+      const product_name = $('productName').value.trim();
+      const product_amount = roundMoney(Number($('productAmount').value));
+      const product_quantity = Math.floor(Number($('productQuantity').value));
+      const receiving_date = $('receivingDate').value;
+      const total_amount = manualTotal
+        ? roundMoney(Number($('totalAmount').value))
+        : roundMoney(product_amount * product_quantity);
+      const paid_amount = roundMoney(Number($('paidAmount').value || 0));
+      const payment_method = $('paymentMethod').value;
+      const notes = $('notes').value.trim();
+
+      if (!shop_name) return showFormErr('Shop Name is required.');
+      if (!customer_name) return showFormErr('Customer Name is required.');
+      if (!address) return showFormErr('Customer Address is required.');
+      if (!isValidPhone(contact_number)) return showFormErr('Enter a valid 11-digit contact number.');
+      if (!isValidEmail(email)) return showFormErr('Enter a valid email address.');
+      if (!product_name) return showFormErr('Product Name is required.');
+      if (!Number.isFinite(product_amount) || product_amount < 0) return showFormErr('Enter a valid Product Amount.');
+      if (!Number.isInteger(product_quantity) || product_quantity < 1) return showFormErr('Quantity must be at least 1.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(receiving_date)) return showFormErr('Select a valid receiving date.');
+      if (!Number.isFinite(paid_amount) || paid_amount < 0 || paid_amount > total_amount) {
+        return showFormErr('Paid Amount must be between 0 and Total Amount.');
+      }
+
+      const payload = {
+        user_id: currentUser.id,
+        shop_name, shop_category, customer_name, gender, address,
+        contact_number, email, product_name, product_amount,
+        receiving_date, product_quantity, total_amount, paid_amount,
+        payment_method, notes
+      };
+
+      $('saveRecordBtn').disabled = true;
+      let err;
+      if (editingId) {
+        const res = await sb.from('customer_records')
+          .update(payload)
+          .eq('id', editingId)
+          .eq('user_id', currentUser.id);
+        err = res.error;
+      } else {
+        const res = await sb.from('customer_records').insert(payload);
+        err = res.error;
+      }
+      $('saveRecordBtn').disabled = false;
+
+      if (err) { showFormErr(err.message); return; }
+      showToast(editingId ? 'Record updated.' : 'Customer record saved.');
+      resetRecordForm();
+      await loadRecords();
+    });
+
+    // Records loading & safe DOM rendering (zero innerHTML with user strings)
+    async function loadRecords() {
+      if (!sb || !currentUser) return;
+      const { data, error } = await sb
+        .from('customer_records')
+        .select('*')
+        .eq('user_id', currentUser.id)
+        .order('receiving_date', { ascending: false })
+        .order('created_at', { ascending: false });
+
+      if (error) { showToast(error.message, true); return; }
+      allRecords = data || [];
+      renderSummary();
+      renderTable();
+    }
+
+    function renderSummary() {
+      let billed = 0, paid = 0, out = 0, cPaid = 0, cPart = 0, cPend = 0;
+      for (const r of allRecords) {
+        const t = Number(r.total_amount) || 0;
+        const p = Number(r.paid_amount) || 0;
+        const o = Math.max(0, t - p);
+        billed += t; paid += p; out += o;
+        if (r.payment_status === 'Paid') cPaid++;
+        else if (r.payment_status === 'Partial') cPart++;
+        else cPend++;
+      }
+      $('sumCount').textContent = String(allRecords.length);
+      $('sumBreakdown').textContent = cPaid + ' paid · ' + cPart + ' partial · ' + cPend + ' pending';
+      $('sumBilled').textContent = fmtPKR(roundMoney(billed));
+      $('sumPaid').textContent = fmtPKR(roundMoney(paid));
+      $('sumOutstanding').textContent = fmtPKR(roundMoney(out));
+    }
+
+    function makeTextDiv(text, styleText, className) {
+      const d = document.createElement('div');
+      d.textContent = text;
+      if (styleText) d.setAttribute('style', styleText);
+      if (className) d.className = className;
+      return d;
+    }
+
+    function renderTable() {
+      const q = $('searchInput').value.trim().toLowerCase();
+      const qDigits = q.replace(/[\s\-()]/g, '');
+
+      const filtered = allRecords.filter((r) => {
+        if (statusFilter !== 'All' && r.payment_status !== statusFilter) return false;
+        if (!q) return true;
+        const phone = String(r.contact_number || '');
+        return (
+          String(r.customer_name || '').toLowerCase().includes(q) ||
+          phone.toLowerCase().includes(qDigits) ||
+          phone.replace(/^\+92/, '0').includes(qDigits) ||
+          String(r.product_name || '').toLowerCase().includes(q)
+        );
+      });
+
+      $('tableCountNote').textContent = 'Showing ' + filtered.length + ' of ' + allRecords.length + ' private record' + (allRecords.length === 1 ? '' : 's');
+      $('tableEmpty').classList.toggle('hidden', filtered.length > 0);
+      $('tableWrap').classList.toggle('hidden', filtered.length === 0);
+
+      const tbody = $('recordsTbody');
+      const frag = document.createDocumentFragment();
+      let fTot = 0, fPaid = 0, fOut = 0;
+
+      for (const r of filtered) {
+        const total = roundMoney(Number(r.total_amount) || 0);
+        const paid = roundMoney(Number(r.paid_amount) || 0);
+        const out = roundMoney(Math.max(0, total - paid));
+        fTot += total; fPaid += paid; fOut += out;
+
+        const tr = document.createElement('tr');
+
+        const tdDate = document.createElement('td');
+        tdDate.className = 'mono';
+        tdDate.style.fontSize = '12px';
+        tdDate.style.whiteSpace = 'nowrap';
+        tdDate.textContent = r.receiving_date;
+        tr.appendChild(tdDate);
+
+        const tdCust = document.createElement('td');
+        tdCust.appendChild(makeTextDiv(r.customer_name, 'font-weight:700;'));
+        tdCust.appendChild(makeTextDiv(displayPhone(r.contact_number) + ' · ' + r.gender, 'font-size:11.5px;color:#5C544B;', 'mono'));
+        tdCust.appendChild(makeTextDiv(r.address, 'font-size:11.5px;color:#7B7266;'));
+        tdCust.appendChild(makeTextDiv(r.email, 'font-size:11px;color:#8E8477;'));
+        tr.appendChild(tdCust);
+
+        const tdShop = document.createElement('td');
+        tdShop.appendChild(makeTextDiv(r.shop_name, 'font-size:12px;font-weight:600;'));
+        tdShop.appendChild(makeTextDiv(r.shop_category, 'font-size:11px;color:#7B7266;'));
+        tr.appendChild(tdShop);
+
+        const tdProd = document.createElement('td');
+        tdProd.appendChild(makeTextDiv(r.product_name, 'font-weight:500;'));
+        if (r.notes) tdProd.appendChild(makeTextDiv(r.notes, 'font-size:11px;color:#7B7266;'));
+        tr.appendChild(tdProd);
+
+        const tdQty = document.createElement('td');
+        tdQty.className = 'num mono';
+        tdQty.style.fontSize = '12px';
+        tdQty.textContent = r.product_quantity + ' × ' + fmtNum(Number(r.product_amount));
+        tr.appendChild(tdQty);
+
+        const tdTot = document.createElement('td');
+        tdTot.className = 'num mono';
+        tdTot.style.fontWeight = '700';
+        tdTot.textContent = fmtNum(total);
+        tr.appendChild(tdTot);
+
+        const tdPaid = document.createElement('td');
+        tdPaid.className = 'num mono';
+        tdPaid.style.color = 'var(--green)';
+        tdPaid.textContent = fmtNum(paid);
+        tr.appendChild(tdPaid);
+
+        const tdOut = document.createElement('td');
+        tdOut.className = 'num mono';
+        tdOut.style.fontWeight = '700';
+        tdOut.style.color = out > 0 ? 'var(--crimson)' : 'var(--muted)';
+        tdOut.textContent = fmtNum(out);
+        tr.appendChild(tdOut);
+
+        const tdMethod = document.createElement('td');
+        tdMethod.style.fontSize = '12px';
+        tdMethod.style.whiteSpace = 'nowrap';
+        tdMethod.textContent = r.payment_method;
+        tr.appendChild(tdMethod);
+
+        const tdStatus = document.createElement('td');
+        tdStatus.style.fontSize = '12px';
+        tdStatus.className = r.payment_status === 'Paid' ? 'st-paid' : (r.payment_status === 'Partial' ? 'st-partial' : 'st-pending');
+        tdStatus.textContent = r.payment_status;
+        tr.appendChild(tdStatus);
+
+        const tdAct = document.createElement('td');
+        tdAct.className = 'num';
+        const wrap = document.createElement('div');
+        wrap.className = 'row-actions';
+
+        if (out > 0) {
+          const payBtn = document.createElement('button');
+          payBtn.type = 'button';
+          payBtn.className = 'btn btn-green btn-xs';
+          payBtn.textContent = 'Pay';
+          payBtn.onclick = () => openPayModal(r, out);
+          wrap.appendChild(payBtn);
+        }
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn btn-outline btn-xs';
+        editBtn.textContent = 'Edit';
+        editBtn.onclick = () => startEdit(r);
+        wrap.appendChild(editBtn);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-ghost btn-xs';
+        delBtn.style.color = 'var(--crimson)';
+        delBtn.textContent = 'Delete';
+        delBtn.onclick = () => openDeleteModal(r);
+        wrap.appendChild(delBtn);
+
+        tdAct.appendChild(wrap);
+        tr.appendChild(tdAct);
+        frag.appendChild(tr);
+      }
+
+      tbody.replaceChildren(frag);
+      $('footLabel').textContent = 'Totals (' + filtered.length + ' shown)';
+      $('footTotal').textContent = fmtPKR(roundMoney(fTot));
+      $('footPaid').textContent = fmtPKR(roundMoney(fPaid));
+      $('footOut').textContent = fmtPKR(roundMoney(fOut));
+    }
+
+    $('searchInput').addEventListener('input', renderTable);
+    $('statusFilterGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      statusFilter = btn.dataset.status;
+      document.querySelectorAll('#statusFilterGroup .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      renderTable();
+    });
+
+    function startEdit(r) {
+      editingId = r.id;
+      const calc = roundMoney(Number(r.product_amount) * Number(r.product_quantity));
+      manualTotal = Math.abs(calc - Number(r.total_amount)) > 0.01;
+      $('totalAmount').readOnly = !manualTotal;
+      $('toggleManualTotal').textContent = manualTotal ? 'Auto-calc' : 'Edit total';
+      $('formModeTitle').textContent = 'Edit Customer Credit Record';
+      $('saveRecordBtn').textContent = 'Update Record';
+      $('resetFormBtn').textContent = 'Cancel';
+
+      $('shopName').value = r.shop_name;
+      $('shopCategory').value = r.shop_category;
+      $('customerName').value = r.customer_name;
+      const radio = document.querySelector('input[name="gender"][value="' + (r.gender === 'Female' ? 'Female' : 'Male') + '"]');
+      if (radio) radio.checked = true;
+      $('address').value = r.address;
+      $('contactNumber').value = String(r.contact_number || '').replace(/^\+923/, '03');
+      $('email').value = r.email;
+      $('productName').value = r.product_name;
+      $('productAmount').value = String(r.product_amount);
+      $('productQuantity').value = String(r.product_quantity);
+      $('receivingDate').value = r.receiving_date;
+      $('totalAmount').value = String(r.total_amount);
+      $('paidAmount').value = String(r.paid_amount);
+      $('paymentMethod').value = r.payment_method;
+      $('notes').value = r.notes || '';
+      syncTotals();
+      $('entryFormCard').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function openDeleteModal(r) {
+      deleteTarget = r;
+      $('deleteModalText').textContent =
+        'Permanently delete ' + r.customer_name + "'s record for " + r.product_name +
+        ' (' + fmtPKR(Number(r.total_amount)) + ' on ' + r.receiving_date + ')?';
+      $('deleteModal').classList.remove('hidden');
+    }
+    $('cancelDeleteBtn').addEventListener('click', () => { deleteTarget = null; $('deleteModal').classList.add('hidden'); });
+    $('confirmDeleteBtn').addEventListener('click', async () => {
+      if (!deleteTarget || !sb || !currentUser) return;
+      $('confirmDeleteBtn').disabled = true;
+      const { error } = await sb.from('customer_records')
+        .delete()
+        .eq('id', deleteTarget.id)
+        .eq('user_id', currentUser.id);
+      $('confirmDeleteBtn').disabled = false;
+      if (error) { showToast(error.message, true); return; }
+      if (editingId === deleteTarget.id) resetRecordForm();
+      deleteTarget = null;
+      $('deleteModal').classList.add('hidden');
+      showToast('Record deleted.');
+      await loadRecords();
+    });
+
+    function openPayModal(r, out) {
+      payTarget = r;
+      $('payModalSub').textContent = r.customer_name + ' · Remaining: ' + fmtPKR(out);
+      $('payAddInput').value = String(out);
+      $('payMethodInput').value = r.payment_method === 'Credit (Udhar)' ? 'Cash' : r.payment_method;
+      $('payModal').classList.remove('hidden');
+    }
+    $('cancelPayBtn').addEventListener('click', () => { payTarget = null; $('payModal').classList.add('hidden'); });
+
+    async function applyPayment(full) {
+      if (!payTarget || !sb || !currentUser) return;
+      const total = roundMoney(Number(payTarget.total_amount));
+      const add = roundMoney(Number($('payAddInput').value));
+      if (!full && (!Number.isFinite(add) || add <= 0)) {
+        showToast('Enter a valid amount greater than 0.', true);
+        return;
+      }
+      const nextPaid = full ? total : roundMoney(Math.min(total, Number(payTarget.paid_amount) + add));
+      const { error } = await sb.from('customer_records')
+        .update({ paid_amount: nextPaid, payment_method: $('payMethodInput').value })
+        .eq('id', payTarget.id)
+        .eq('user_id', currentUser.id);
+      if (error) { showToast(error.message, true); return; }
+      payTarget = null;
+      $('payModal').classList.add('hidden');
+      showToast(full ? 'Marked fully paid.' : 'Payment saved.');
+      await loadRecords();
+    }
+    $('savePartialPayBtn').addEventListener('click', () => applyPayment(false));
+    $('saveFullPayBtn').addEventListener('click', () => applyPayment(true));
+
+    // CSV / JSON Backup Export (own records only, zero CNIC, formula-safe)
+    function exportRecords(format) {
+      if (!currentUser) return;
+      const stamp = todayIso();
+      let blob, filename;
+      if (format === 'json') {
+        blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), records: allRecords }, null, 2)], { type: 'application/json;charset=utf-8' });
+        filename = 'udhar-kitab-backup-' + stamp + '.json';
+      } else {
+        const headers = [
+          'Receiving Date','Shop Name','Shop Category','Customer Name','Gender','Address',
+          'Contact Number','Email Address','Product Name','Product Amount (PKR)','Quantity',
+          'Total Amount (PKR)','Paid Amount (PKR)','Outstanding Amount (PKR)',
+          'Payment Method','Payment Status','Notes'
+        ];
+        const lines = [headers.map(escapeCsv).join(',')];
+        for (const r of allRecords) {
+          const out = roundMoney(Math.max(0, Number(r.total_amount) - Number(r.paid_amount)));
+          lines.push([
+            r.receiving_date, r.shop_name, r.shop_category, r.customer_name, r.gender, r.address,
+            r.contact_number, r.email, r.product_name, Number(r.product_amount).toFixed(2),
+            r.product_quantity, Number(r.total_amount).toFixed(2), Number(r.paid_amount).toFixed(2),
+            out.toFixed(2), r.payment_method, r.payment_status, r.notes || ''
+          ].map(escapeCsv).join(','));
+        }
+        blob = new Blob(['\uFEFF' + lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+        filename = 'udhar-kitab-backup-' + stamp + '.csv';
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Backup downloaded: ' + filename);
+    }
+    $('exportCsvBtn').addEventListener('click', () => exportRecords('csv'));
+    $('topCsvBtn').addEventListener('click', () => exportRecords('csv'));
+    $('exportJsonBtn').addEventListener('click', () => exportRecords('json'));
+
+    // Standard Calculator
+    let cDisp = '0', cPrev = null, cOp = null, cWait = false;
+    function updateCalcUI() {
+      $('calcDisp').textContent = cDisp;
+      const sym = cOp === '*' ? '×' : cOp === '/' ? '÷' : cOp === '-' ? '−' : '+';
+      $('calcExpr').textContent = cPrev !== null && cOp ? (cPrev + ' ' + sym) : '';
+    }
+    function doCalcKey(k) {
+      if (/^[0-9]$/.test(k)) {
+        cDisp = (cWait || cDisp === '0' || cDisp === 'Error') ? k : (cDisp.length < 14 ? cDisp + k : cDisp);
+        cWait = false;
+      } else if (k === '.') {
+        if (cWait || cDisp === 'Error') { cDisp = '0.'; cWait = false; }
+        else if (!cDisp.includes('.')) cDisp += '.';
+      } else if (k === 'AC') {
+        cDisp = '0'; cPrev = null; cOp = null; cWait = false;
+      } else if (k === 'BS') {
+        if (!cWait && cDisp !== 'Error') cDisp = cDisp.length <= 1 ? '0' : cDisp.slice(0, -1);
+      } else if (k === 'SIGN') {
+        const n = Number(cDisp); if (Number.isFinite(n) && n !== 0) cDisp = String(-n);
+      } else if (k === '%') {
+        const n = Number(cDisp); if (Number.isFinite(n)) cDisp = String(cPrev !== null ? roundMoney(cPrev * n / 100) : n / 100);
+      } else if (['+','-','*','/'].includes(k)) {
+        const n = Number(cDisp);
+        if (cPrev !== null && cOp && !cWait) {
+          const r = cOp === '+' ? cPrev + n : cOp === '-' ? cPrev - n : cOp === '*' ? cPrev * n : (n === 0 ? NaN : cPrev / n);
+          cDisp = Number.isFinite(r) ? String(Math.round(r * 1e6) / 1e6) : 'Error';
+          cPrev = Number.isFinite(r) ? Number(cDisp) : null;
+        } else { cPrev = n; }
+        cOp = k; cWait = true;
+      } else if (k === '=' && cPrev !== null && cOp) {
+        const n = Number(cDisp);
+        const r = cOp === '+' ? cPrev + n : cOp === '-' ? cPrev - n : cOp === '*' ? cPrev * n : (n === 0 ? NaN : cPrev / n);
+        cDisp = Number.isFinite(r) ? String(Math.round(r * 1e6) / 1e6) : 'Error';
+        cPrev = null; cOp = null; cWait = true;
+      }
+      updateCalcUI();
+    }
+    $('calcKeys').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-k]');
+      if (b) doCalcKey(b.dataset.k);
+    });
+
+    // Bill Estimator
+    function updateEst() {
+      const p = Math.max(0, Number($('estPrice').value) || 0);
+      const q = Math.max(0, Math.floor(Number($('estQty').value) || 0));
+      const d = Math.min(100, Math.max(0, Number($('estDisc').value) || 0));
+      const t = Math.min(100, Math.max(0, Number($('estTax').value) || 0));
+      const prev = Math.max(0, Number($('estPrev').value) || 0);
+      const cash = Math.max(0, Number($('estCash').value) || 0);
+      const sub = roundMoney(p * q);
+      const afterD = roundMoney(sub - sub * d / 100);
+      const net = roundMoney(afterD + afterD * t / 100);
+      const due = roundMoney(net + prev);
+      const change = roundMoney(Math.max(0, cash - due));
+      const rem = roundMoney(Math.max(0, due - cash));
+      $('estSub').textContent = fmtPKR(sub);
+      $('estNet').textContent = fmtPKR(net);
+      $('estFinalLabel').textContent = change > 0 ? 'Change to Return' : 'Remaining Udhar';
+      $('estFinalVal').textContent = fmtPKR(change > 0 ? change : rem);
+      $('estFinalVal').style.color = change > 0 || rem === 0 ? 'var(--green)' : 'var(--crimson)';
+      return { p, q: Math.max(1, q), net, paid: Math.min(cash, net) };
+    }
+    ['estPrice','estQty','estDisc','estTax','estPrev','estCash'].forEach((id) => $(id).addEventListener('input', updateEst));
+    updateEst();
+
+    $('sendToLedgerBtn').addEventListener('click', () => {
+      const v = updateEst();
+      resetRecordForm();
+      $('productAmount').value = String(v.p);
+      $('productQuantity').value = String(v.q);
+      const auto = roundMoney(v.p * v.q);
+      if (Math.abs(auto - v.net) > 0.01) {
+        manualTotal = true;
+        $('totalAmount').readOnly = false;
+        $('toggleManualTotal').textContent = 'Auto-calc';
+        $('totalAmount').value = String(v.net);
+      }
+      $('paidAmount').value = String(v.paid);
+      $('paymentMethod').value = v.paid <= 0 ? 'Credit (Udhar)' : 'Cash';
+      syncTotals();
+      setView('dashboard');
+      $('customerName').focus();
+    });
+
+    // Restore session on page load if Supabase is configured
+    (async () => {
+      if (sb) {
+        const { data } = await sb.auth.getSession();
+        if (data.session && data.session.user) {
+          await onSignedIn(data.session.user);
+          return;
+        }
+      }
+      setView('login');
+    })();
+  </script>
+</body>
+</html>
